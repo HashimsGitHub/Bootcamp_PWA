@@ -6,9 +6,14 @@
 }
 
 .toolbar-meta {
+  padding: 6px 12px;
   font-size: 14px;
-  font-weight: 500;
-  color: var(--text-dim);
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-glass);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .add-form {
@@ -16,7 +21,9 @@
   flex-direction: column;
   gap: 14px;
   padding: 16px;
-  background: var(--surface);
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -48,7 +55,8 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-dim);
+  color: var(--text);
+  text-shadow: 0 1px 10px var(--bg);
 }
 
 .count-pill {
@@ -63,7 +71,9 @@
 .items-list {
   list-style: none;
   overflow: hidden;
-  background: var(--surface);
+  background: var(--surface-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
