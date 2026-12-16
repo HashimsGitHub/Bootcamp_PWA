@@ -325,6 +325,15 @@ router.delete('/api/tasks/:id', async (req: Request, env: Env) => {
 // Health check
 router.get('/api/health', () => json({ status: 'ok' }));
 
+// Root endpoint
+router.get('/', () =>
+  json({
+    name: 'Home Helper API',
+    status: 'ok',
+    health: '/api/health',
+  }),
+);
+
 // 404 handler
 router.all('*', () => error(404, 'Not Found'));
 
