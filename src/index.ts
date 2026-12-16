@@ -1,5 +1,5 @@
 import { Router, IRequest } from 'itty-router';
-import { hashPin, verifyPin, signToken, verifyToken } from './auth';
+import { hashPin, verifyPin, signToken, verifyToken, DUMMY_PIN_HASH } from './auth';
 
 export interface Env {
   DB: D1Database; // Cloudflare D1 database (binding defined in wrangler.toml)
@@ -90,7 +90,7 @@ router.post('/api/auth/login', async (req: IRequest, env: Env) => {
   }
 
   // Hash even when the user does not exist so response times do not reveal valid usernames
-  const valid = await verifyPin(pin, user?.pin_hash ?? (await hashPin('0000')));
+  const valid = await verifyPin(pin, user?.pin_hash ?? DUMMY_PIN_HASH);
 
   if (!user || !valid) {
     if (user) {

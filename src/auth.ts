@@ -1,8 +1,14 @@
 // PIN hashing (PBKDF2) and signed session tokens (HMAC-SHA256) using the Web Crypto API.
 
 const encoder = new TextEncoder();
-const PBKDF2_ITERATIONS = 100_000; // the maximum Cloudflare Workers allows
+
+// Kept low on purpose: Cloudflare's free plan allows about 10 ms of CPU per request, and a 4-digit PIN
+// has only 10,000 possibilities, so protection comes from the login lockout, not from slow hashing.
+const PBKDF2_ITERATIONS = 10_000;
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+// A valid hash of no real PIN. Checked when a username does not exist so response times do not reveal valid usernames.
+export const DUMMY_PIN_HASH = 'kItJZ9dqvtjLSyEGlnatpQ.8oQcvpJLkymnBQa2odSEOU9r1uWs5lIAh2PVAUprAIU';
 
 const toBase64Url = (bytes: Uint8Array): string =>
   btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
