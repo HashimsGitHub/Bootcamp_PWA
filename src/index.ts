@@ -331,15 +331,6 @@ router.delete('/api/tasks/:id', async (req: Request, env: Env) => {
 // Health check
 router.get('/api/health', () => json({ status: 'ok' }));
 
-// Root endpoint
-router.get('/', () =>
-  json({
-    name: 'Home Helper API',
-    status: 'ok',
-    health: '/api/health',
-  }),
-);
-
 router.options('*', () =>
   new Response(null, { status: 204, headers: corsHeaders }),
 );
