@@ -37,6 +37,8 @@ Edit only `app.config.json`. Use 6-digit hex colours (`#rrggbb`); `accent` shoul
 ## Deploying (always do this when asked to "deploy" or "publish")
 
 - **First time** (wrangler.toml contains `REPLACE_WITH_YOUR_D1_DATABASE_ID`): run `npm run setup`. It logs in to Cloudflare, creates the D1 database, writes `database_id` into `wrangler.toml`, applies migrations, deploys, and creates the `AUTH_SECRET` secret.
+  - `npm run setup` is **interactive**: it opens a browser window for the student to log in to Cloudflare, and on a brand-new account asks them to type a short `workers.dev` name. Run it in the integrated terminal, tell the student what to expect, and wait for them to finish. Never ask them to paste passwords or API tokens into chat. If login fails in a remote environment, follow the README troubleshooting table.
+  - Before running it, check `workerName` in `app.config.json` has been changed from the default so the student gets their own URL.
 - **Every later change:** run `npm run deploy` (builds, applies new migrations, deploys).
 - Then report the live URL (`https://<workerName>.<subdomain>.workers.dev`). Tell the student to reopen or reinstall the home-screen app if branding changed.
 - To work locally use `npm run dev` (http://localhost:3000), which uses a separate local database.

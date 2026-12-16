@@ -6,7 +6,11 @@ A mobile-first **Progressive Web App** for groceries, appointments and tasks. It
 
 ## Deploy your own copy in 5 steps
 
-You need: [Node.js 20+](https://nodejs.org), a free [Cloudflare account](https://dash.cloudflare.com/sign-up), and this repo open in VS Code. Type the commands below in the VS Code terminal (**Terminal → New Terminal**).
+You need: [Node.js 20+](https://nodejs.org), a free [Cloudflare account](https://dash.cloudflare.com/sign-up), and your own copy of this repo open in VS Code.
+
+**Get the code:** on GitHub click **Fork** (top right) to copy this repo to your own account, then open your copy in VS Code (clone it) or use **Code → Codespaces → Create codespace**. Type the commands below in the VS Code terminal (**Terminal → New Terminal**).
+
+**Prefer to let GitHub Copilot do it?** Open Copilot Chat in agent mode and say *"Deploy this app to my Cloudflare account."* It will follow `.github/copilot-instructions.md` and run the commands for you; you only need to log in to Cloudflare in the browser window it opens.
 
 1. **Choose your app name.** Open `app.config.json` and change `name`, `shortName` and `workerName` (lowercase letters, numbers and dashes only, e.g. `"workerName": "sara-home-helper"`). The worker name becomes your URL.
 2. **Install:** `npm install`
