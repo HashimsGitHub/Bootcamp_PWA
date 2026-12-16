@@ -122,7 +122,7 @@ const AppointmentsTab: React.FC = () => {
       )}
 
       <section className="items-section">
-        <h2 className="section-title">Upcoming <span className="count-pill">{appointments.length}</span></h2>
+        <h2 className="section-title">Scheduled <span className="count-pill">{appointments.length}</span></h2>
         {appointments.length === 0 ? (
           <p className="empty-message">No appointments scheduled.</p>
         ) : (

@@ -22,7 +22,8 @@ export const run = (command, args, { input, quiet = false, allowFailure = false,
       cwd: ROOT,
       shell: process.platform === 'win32',
       stdio: interactive ? 'inherit' : ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, CI: process.env.CI ?? '1' },
+      // CI makes wrangler answer its own yes/no prompts; interactive commands must be able to ask the student
+      env: interactive ? process.env : { ...process.env, CI: process.env.CI ?? '1' },
     });
     let output = '';
     const collect = (chunk) => {

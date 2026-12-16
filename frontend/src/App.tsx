@@ -24,6 +24,7 @@ const AppContent: React.FC = () => {
           </ProtectedRoute>
         }
       />
+      <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   );
 };

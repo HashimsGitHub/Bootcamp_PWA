@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 
-// iOS Safari ignores user-scalable=no, so block pinch and double-tap zoom explicitly
+// iOS Safari ignores user-scalable=no, so block pinch-zoom explicitly (CSS touch-action covers double-tap)
 ['gesturestart', 'gesturechange', 'gestureend'].forEach((type) =>
   document.addEventListener(type, (e) => e.preventDefault())
 );
@@ -13,27 +13,13 @@ document.addEventListener(
   },
   { passive: false }
 );
-let lastTouchEnd = 0;
-document.addEventListener(
-  'touchend',
-  (e) => {
-    const now = Date.now();
-    if (now - lastTouchEnd < 300) e.preventDefault();
-    lastTouchEnd = now;
-  },
-  { passive: false }
-);
 
-// Register Service Worker for PWA features
-if ('serviceWorker' in navigator) {
+// The service worker (offline support) is only used in the deployed app, so local edits are never served stale
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' })
-      .then((reg) => {
-        console.log('✅ Service Worker registered');
-      })
-      .catch((err) => {
-        console.error('❌ Service Worker registration failed:', err);
-      });
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
+      console.error('Service worker registration failed:', err);
+    });
   });
 }
 

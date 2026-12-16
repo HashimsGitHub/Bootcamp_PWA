@@ -6,13 +6,14 @@ A mobile-first **Progressive Web App** for groceries, appointments and tasks. It
 
 ## Deploy your own copy in 5 steps
 
-You need: [Node.js 20+](https://nodejs.org), a free [Cloudflare account](https://dash.cloudflare.com/sign-up), and this repo cloned (or forked) on your machine.
+You need: [Node.js 20+](https://nodejs.org), a free [Cloudflare account](https://dash.cloudflare.com/sign-up), and this repo open in VS Code. Type the commands below in the VS Code terminal (**Terminal → New Terminal**).
 
 1. **Choose your app name.** Open `app.config.json` and change `name`, `shortName` and `workerName` (lowercase letters, numbers and dashes only, e.g. `"workerName": "sara-home-helper"`). The worker name becomes your URL.
 2. **Install:** `npm install`
 3. **Set up Cloudflare:** `npm run setup`
    A browser window opens so you can log in to Cloudflare. The script then creates your database, applies the schema, deploys the app and creates a secret for signing logins. It is safe to run again.
-4. **Open the URL** printed at the end (`https://<workerName>.<your-subdomain>.workers.dev`) and register your account.
+   *On a brand-new Cloudflare account it also asks you to choose a free `workers.dev` address: type a short name such as your first name and press Enter.*
+4. **Open the URL** printed at the end (`https://<workerName>.<your-subdomain>.workers.dev`). You will see the sign-in screen; register your account.
 5. **Install it on your phone** (see below).
 
 After the first time, publish any change with `npm run deploy`.
