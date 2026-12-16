@@ -1,0 +1,238 @@
+/* =========================================================
+   HOME HELPER — MINIMAL UI THEME
+   =========================================================
+
+   - Native Streamlit widgets preserved
+   - Original background image
+   - Green user-entered text
+   - Grey placeholder text
+   - Streamlit sidebar hidden
+   - Transparent navigation links
+   - Grey navigation labels
+   - Subtle 3D shadow for click affordance
+   - No underlines
+   ========================================================= */
+
+
+/* =========================================================
+   1. ORIGINAL BACKGROUND IMAGE
+   ========================================================= */
+
+.stApp {
+    background-image:
+        linear-gradient(
+            rgba(255, 255, 255, 0.80),
+            rgba(255, 255, 255, 0.80)
+        ),
+        url("https://myresearchdata.blob.core.windows.net/home-helper/HomeImage.jpg");
+
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: cover;
+    background-attachment: fixed;
+}
+
+
+/* =========================================================
+   2. USER-ENTERED TEXT — GREEN
+   ========================================================= */
+
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stDateInput"] input,
+[data-testid="stTimeInput"] input {
+    color: #047857 !important;
+    -webkit-text-fill-color: #047857 !important;
+}
+
+
+/* =========================================================
+   3. PLACEHOLDER TEXT — GREY
+   ========================================================= */
+
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder {
+    color: #94a3b8 !important;
+    -webkit-text-fill-color: #94a3b8 !important;
+}
+
+
+/* =========================================================
+   4. DISABLE STREAMLIT SIDEBAR
+   ========================================================= */
+
+[data-testid="stSidebar"] {
+    display: none !important;
+}
+
+[data-testid="collapsedControl"] {
+    display: none !important;
+}
+
+
+/* =========================================================
+   5. NAVIGATION LINKS
+   =========================================================
+
+   Transparent appearance with subtle raised shadow.
+   Applies to Home dashboard links and Home links on
+   Grocery, Tasks and Appointments pages.
+
+   ========================================================= */
+
+[data-testid="stPageLink-NavLink"] {
+    background: transparent !important;
+
+    border: none !important;
+    border-radius: 10px !important;
+
+    min-height: 50px !important;
+
+    padding: 0.62rem 0.8rem !important;
+
+    color: #64748b !important;
+
+    text-decoration: none !important;
+
+    box-shadow:
+        0 3px 0 rgba(100, 116, 139, 0.18),
+        0 4px 7px rgba(15, 23, 42, 0.07) !important;
+
+    transition:
+        box-shadow 0.10s ease,
+        transform 0.08s ease,
+        color 0.10s ease !important;
+}
+
+
+/* =========================================================
+   6. NAVIGATION TEXT
+   ========================================================= */
+
+[data-testid="stPageLink-NavLink"] span,
+[data-testid="stPageLink-NavLink"] p {
+    font-size: 1rem !important;
+
+    font-weight: 550 !important;
+
+    line-height: 1.35 !important;
+
+    color: #64748b !important;
+
+    text-decoration: none !important;
+}
+
+
+/* =========================================================
+   7. NAVIGATION ICONS
+   ========================================================= */
+
+[data-testid="stPageLink-NavLink"] svg,
+[data-testid="stPageLink-NavLink"] [data-testid="stIcon"],
+[data-testid="stPageLink-NavLink"] [data-testid="stIconEmoji"] {
+    width: 21px !important;
+
+    height: 21px !important;
+
+    font-size: 21px !important;
+}
+
+
+/* =========================================================
+   8. HOVER — DESKTOP
+   ========================================================= */
+
+[data-testid="stPageLink-NavLink"]:hover {
+    background: transparent !important;
+
+    color: #475569 !important;
+
+    box-shadow:
+        0 4px 0 rgba(100, 116, 139, 0.20),
+        0 5px 9px rgba(15, 23, 42, 0.09) !important;
+
+    transform: translateY(-1px) !important;
+}
+
+[data-testid="stPageLink-NavLink"]:hover span,
+[data-testid="stPageLink-NavLink"]:hover p {
+    color: #475569 !important;
+
+    text-decoration: none !important;
+}
+
+
+/* =========================================================
+   9. PRESS / TAP EFFECT
+   ========================================================= */
+
+[data-testid="stPageLink-NavLink"]:active {
+    background: transparent !important;
+
+    transform: translateY(2px) !important;
+
+    box-shadow:
+        0 1px 0 rgba(100, 116, 139, 0.20),
+        0 2px 3px rgba(15, 23, 42, 0.06) !important;
+}
+
+
+/* =========================================================
+   10. KEYBOARD ACCESSIBILITY
+   ========================================================= */
+
+[data-testid="stPageLink-NavLink"]:focus-visible {
+    outline: 2px solid rgba(100, 116, 139, 0.40) !important;
+
+    outline-offset: 2px !important;
+}
+
+
+/* =========================================================
+   11. MOBILE OPTIMIZATION
+   ========================================================= */
+
+@media (max-width: 768px) {
+
+    .stApp {
+        background-position: 58% center;
+        background-attachment: scroll;
+    }
+
+    [data-testid="stPageLink-NavLink"] {
+        min-height: 52px !important;
+
+        padding: 0.68rem 0.82rem !important;
+    }
+
+    [data-testid="stPageLink-NavLink"] span,
+    [data-testid="stPageLink-NavLink"] p {
+        font-size: 1.02rem !important;
+    }
+
+    [data-testid="stPageLink-NavLink"] svg,
+    [data-testid="stPageLink-NavLink"] [data-testid="stIcon"],
+    [data-testid="stPageLink-NavLink"] [data-testid="stIconEmoji"] {
+        width: 22px !important;
+
+        height: 22px !important;
+
+        font-size: 22px !important;
+    }
+
+}
+
+
+/* =========================================================
+   12. REDUCED MOTION
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    [data-testid="stPageLink-NavLink"] {
+        transition: none !important;
+
+        transform: none !important;
+    }
+
+}

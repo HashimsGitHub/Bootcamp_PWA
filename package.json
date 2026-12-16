@@ -1,0 +1,23 @@
+{
+  "name": "home-helper-cloudflare",
+  "version": "1.0.0",
+  "description": "Home Helper PWA running on Cloudflare Workers with D1 Database",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler publish",
+    "frontend:dev": "cd frontend && npm run dev",
+    "frontend:build": "cd frontend && npm run build",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0",
+    "itty-router": "^4.0.3",
+    "itty-router-extras": "^0.5.3",
+    "typescript": "^5.3.3",
+    "wrangler": "^3.26.0"
+  },
+  "dependencies": {
+    "@cloudflare/workers-types": "^4.20231218.0"
+  }
+}
