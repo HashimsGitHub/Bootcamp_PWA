@@ -12,10 +12,16 @@ interface AuthContext {
 
 const router = Router();
 
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+};
+
 const json = (body: unknown, init?: ResponseInit) =>
   new Response(JSON.stringify(body), {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: { 'Content-Type': 'application/json', ...corsHeaders, ...init?.headers },
   });
 
 const error = (status: number, message: string) =>
@@ -332,6 +338,10 @@ router.get('/', () =>
     status: 'ok',
     health: '/api/health',
   }),
+);
+
+router.options('*', () =>
+  new Response(null, { status: 204, headers: corsHeaders }),
 );
 
 // 404 handler
