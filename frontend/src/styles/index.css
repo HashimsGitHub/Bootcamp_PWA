@@ -7,22 +7,23 @@
 :root {
   color-scheme: light dark;
 
-  --bg: #f4f6fb;
-  --bg-glow: rgba(79, 70, 229, 0.08);
+  /* Brand colours come from app.config.json (injected as --cfg-* variables) */
+  --bg: var(--cfg-bg-light, #f4f6fb);
   --surface: #ffffff;
   --surface-2: #f1f3f9;
   --glass: rgba(255, 255, 255, 0.78);
   --surface-glass: rgba(255, 255, 255, 0.84);
-  --scrim-top: rgba(244, 246, 251, 0.18);
-  --scrim-bottom: rgba(244, 246, 251, 0.34);
+  --scrim-top: color-mix(in srgb, var(--bg) 18%, transparent);
+  --scrim-bottom: color-mix(in srgb, var(--bg) 34%, transparent);
   --border: #e4e8f1;
   --border-strong: #cdd3e1;
   --text: #0f172a;
   --text-dim: #64748b;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: #eef0ff;
-  --on-accent: #ffffff;
+  --accent: var(--cfg-accent, #4f46e5);
+  --accent-alt: var(--cfg-accent-alt, #7c3aed);
+  --accent-hover: color-mix(in srgb, var(--accent) 85%, black);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --on-accent: var(--cfg-on-accent-light, #ffffff);
   --success: #15803d;
   --success-soft: #e7f6ec;
   --warning: #b45309;
@@ -40,22 +41,22 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0a0e17;
-    --bg-glow: rgba(129, 140, 248, 0.12);
+    --bg: var(--cfg-bg-dark, #0a0e17);
     --surface: #131a28;
     --surface-2: #1a2233;
     --glass: rgba(19, 26, 40, 0.78);
     --surface-glass: rgba(19, 26, 40, 0.8);
-    --scrim-top: rgba(10, 14, 23, 0.28);
-    --scrim-bottom: rgba(10, 14, 23, 0.5);
+    --scrim-top: color-mix(in srgb, var(--bg) 28%, transparent);
+    --scrim-bottom: color-mix(in srgb, var(--bg) 50%, transparent);
     --border: #222c40;
     --border-strong: #33415c;
     --text: #e8edf6;
     --text-dim: #93a1ba;
-    --accent: #8b93ff;
-    --accent-hover: #a2a8ff;
-    --accent-soft: rgba(139, 147, 255, 0.14);
-    --on-accent: #0a0e17;
+    --accent: color-mix(in srgb, var(--cfg-accent, #4f46e5) 60%, white);
+    --accent-alt: color-mix(in srgb, var(--cfg-accent-alt, #7c3aed) 70%, white);
+    --accent-hover: color-mix(in srgb, var(--accent) 80%, white);
+    --accent-soft: color-mix(in srgb, var(--cfg-accent, #4f46e5) 28%, transparent);
+    --on-accent: var(--cfg-on-accent-dark, #0a0e17);
     --success: #4ade80;
     --success-soft: rgba(74, 222, 128, 0.12);
     --warning: #fbbf24;
@@ -86,7 +87,7 @@ body {
   overflow-x: hidden;
 }
 
-/* App background photo, fixed behind all content (iOS ignores background-attachment: fixed) */
+/* App background photo (set in app.config.json), fixed behind all content (iOS ignores background-attachment: fixed) */
 body::before,
 body::after {
   content: '';
@@ -97,7 +98,7 @@ body::after {
 }
 
 body::before {
-  background: url('/images/home-bg.jpg') 17% center / cover no-repeat;
+  background: var(--cfg-bg-image, none) var(--cfg-focus-mobile, center) / cover no-repeat;
 }
 
 /* Light scrim: keeps the photo vivid while text stays legible */
@@ -108,7 +109,7 @@ body::after {
 
 @media (min-width: 768px) {
   body::before {
-    background-position: center 60%;
+    background-position: var(--cfg-focus-desktop, center);
   }
 }
 

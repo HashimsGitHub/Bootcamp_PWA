@@ -1,7 +1,7 @@
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v1';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/images/home-bg.jpg'];
+const PRECACHE = ['/', '/index.html', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -47,18 +47,37 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets (hashed bundles, images, manifest): cache-first
+  // Hashed build files never change, so serve them straight from the cache
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+      )
+    );
+    return;
+  }
+
+  // Images, icons and the manifest: show the cached copy now, refresh it in the background
   event.respondWith(
-    caches.match(request).then(
-      (cached) =>
-        cached ||
-        fetch(request).then((response) => {
+    caches.match(request).then((cached) => {
+      const refresh = fetch(request)
+        .then((response) => {
           if (response.ok) {
             const copy = response.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           }
           return response;
         })
-    )
+        .catch(() => cached);
+      return cached || refresh;
+    })
   );
 });

@@ -4,6 +4,7 @@ import GroceryTab from '../components/GroceryTab';
 import AppointmentsTab from '../components/AppointmentsTab';
 import TasksTab from '../components/TasksTab';
 import { HomeIcon, CartIcon, CalendarIcon, CheckCircleIcon, LogoutIcon } from '../components/Icons';
+import { APP_NAME } from '../config';
 import '../styles/home.css';
 
 type TabKey = 'home' | 'grocery' | 'appointments' | 'tasks';
@@ -35,7 +36,7 @@ const HomePage: React.FC = () => {
             <span className="brand-mark">
               <HomeIcon size={18} />
             </span>
-            <span className="brand-name">Home Helper</span>
+            <span className="brand-name">{APP_NAME}</span>
           </div>
           <div className="user-chip">
             <span className="user-avatar" aria-hidden="true">
@@ -107,9 +108,9 @@ const Dashboard: React.FC<{ onNavigate: (tab: TabKey) => void }> = ({ onNavigate
 
   if (loading) return <div className="loading">Loading…</div>;
 
-  const toBuy = dashboard?.groceries?.filter((g: any) => !g.purchased).length || 0;
-  const appointments = dashboard?.appointments?.length || 0;
-  const pending = dashboard?.tasks?.filter((t: any) => !t.completed).length || 0;
+  const toBuy: number = dashboard?.groceryToBuy ?? 0;
+  const appointments: number = dashboard?.appointments ?? 0;
+  const pending: number = dashboard?.tasksPending ?? 0;
 
   const stats: { tab: TabKey; label: string; value: number; detail: string; Icon: React.FC<{ size?: number }>; tone: string }[] = [
     { tab: 'grocery', label: 'Grocery', value: toBuy, detail: toBuy === 1 ? 'item to buy' : 'items to buy', Icon: CartIcon, tone: 'tone-a' },

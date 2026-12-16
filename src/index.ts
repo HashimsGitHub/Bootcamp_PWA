@@ -1,344 +1,256 @@
-import { Router } from 'itty-router';
+import { Router, IRequest } from 'itty-router';
+import { hashPin, verifyPin, signToken, verifyToken } from './auth';
 
-interface Env {
-  home_helper: D1Database;
-  ENVIRONMENT: string;
+export interface Env {
+  DB: D1Database; // Cloudflare D1 database (binding defined in wrangler.toml)
+  AUTH_SECRET: string; // signs login tokens; set by `npm run setup` (or .dev.vars locally)
+  ALLOW_REGISTRATION?: string; // "false" disables new sign-ups (see wrangler.toml)
 }
 
-interface AuthContext {
-  userId: number;
-  username: string;
-}
+type AuthedRequest = IRequest & { userId: number };
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+  });
+
+const error = (status: number, message: string) => json({ error: message }, status);
+
+const readBody = async (req: IRequest): Promise<Record<string, any>> => {
+  try {
+    const body = await req.json();
+    return body && typeof body === 'object' ? (body as Record<string, any>) : {};
+  } catch {
+    return {};
+  }
+};
+
+// Trim a value to a string no longer than `max` characters
+const text = (value: unknown, max = 200): string =>
+  typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+// Middleware: reject requests without a valid token and expose `req.userId`
+const withUser = async (req: IRequest, env: Env) => {
+  if (!env.AUTH_SECRET) return error(500, 'Server is not configured: AUTH_SECRET is missing');
+  const header = req.headers.get('Authorization') ?? '';
+  const userId = header.startsWith('Bearer ') ? await verifyToken(header.slice(7), env.AUTH_SECRET) : null;
+  if (userId === null) return error(401, 'Unauthorized');
+  (req as AuthedRequest).userId = userId;
+};
 
 const router = Router();
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-};
+// ========== AUTH ==========
 
-const json = (body: unknown, init?: ResponseInit) =>
-  new Response(JSON.stringify(body), {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...corsHeaders, ...init?.headers },
-  });
+router.post('/api/auth/register', async (req: IRequest, env: Env) => {
+  if (!env.AUTH_SECRET) return error(500, 'Server is not configured: AUTH_SECRET is missing');
+  if (env.ALLOW_REGISTRATION === 'false') return error(403, 'Registration is disabled');
 
-const error = (status: number, message: string) =>
-  json({ error: message }, { status });
+  const body = await readBody(req);
+  const username = text(body.username, 30);
+  const pin = typeof body.pin === 'string' ? body.pin : '';
 
-// Utility function to hash PIN (in production, use proper bcrypt)
-const hashPin = (pin: string): string => pin; // Note: implement proper hashing in production
-
-// Auth middleware
-const requireAuth = async (req: Request, env: Env): Promise<AuthContext | null> => {
-  const token = req.headers.get('Authorization')?.replace('Bearer ', '');
-  if (!token) return null;
+  if (!/^[A-Za-z0-9_.-]{3,30}$/.test(username)) {
+    return error(400, 'Username must be 3-30 characters: letters, numbers, . _ -');
+  }
+  if (!/^\d{4}$/.test(pin)) return error(400, 'PIN must be exactly 4 digits');
 
   try {
-    // Simple base64 encoding of userId - in production, use JWT
-    const [userId] = JSON.parse(atob(token));
-    return { userId, username: '' };
-  } catch {
-    return null;
-  }
-};
-
-// ========== AUTH ENDPOINTS ==========
-
-// Register user
-router.post('/api/auth/register', async (req: Request, env: Env) => {
-  const { username, pin } = await req.json() as { username: string; pin: string };
-
-  if (!username?.trim() || !pin) {
-    return error(400, 'Username and PIN are required');
-  }
-
-  if (!/^\d{4}$/.test(pin)) {
-    return error(400, 'PIN must be exactly 4 digits');
-  }
-
-  try {
-    const result = await env.home_helper.prepare(
-      'INSERT INTO homehelper_users (username, pin) VALUES (?, ?)'
-    ).bind(username.trim(), pin).run();
-
-    const user = await env.home_helper.prepare(
-      'SELECT id, username FROM homehelper_users WHERE username = ?'
-    ).bind(username.trim()).first();
-
-    if (!user) {
-      return error(500, 'Registration failed');
-    }
-
-    const token = btoa(JSON.stringify([user.id]));
-    return json({ success: true, user, token }, { status: 201 });
+    const result = await env.DB.prepare('INSERT INTO users (username, pin_hash) VALUES (?, ?)')
+      .bind(username, await hashPin(pin))
+      .run();
+    const user = { id: result.meta.last_row_id as number, username };
+    return json({ success: true, user, token: await signToken(user.id, env.AUTH_SECRET) }, 201);
   } catch (err: any) {
-    if (err.message?.includes('UNIQUE')) {
-      return error(409, 'Username already taken');
-    }
+    if (String(err?.message).includes('UNIQUE')) return error(409, 'Username already taken');
     return error(500, 'Registration failed');
   }
 });
 
-// Login user
-router.post('/api/auth/login', async (req: Request, env: Env) => {
-  const { username, pin } = await req.json() as { username: string; pin: string };
+router.post('/api/auth/login', async (req: IRequest, env: Env) => {
+  if (!env.AUTH_SECRET) return error(500, 'Server is not configured: AUTH_SECRET is missing');
 
-  if (!username?.trim() || !pin) {
-    return error(400, 'Username and PIN are required');
+  const body = await readBody(req);
+  const username = text(body.username, 30);
+  const pin = typeof body.pin === 'string' ? body.pin : '';
+  if (!username || !pin) return error(400, 'Username and PIN are required');
+
+  const user = await env.DB.prepare(
+    'SELECT id, username, pin_hash, failed_attempts, locked_until FROM users WHERE username = ?'
+  )
+    .bind(username)
+    .first<{ id: number; username: string; pin_hash: string; failed_attempts: number; locked_until: number }>();
+
+  if (user && user.locked_until > Date.now()) {
+    return error(429, 'Too many failed attempts. Try again in a few minutes.');
   }
 
-  const user = await env.home_helper.prepare(
-    'SELECT id, username FROM homehelper_users WHERE username = ? COLLATE NOCASE AND pin = ?'
-  ).bind(username.trim(), pin).first();
+  // Hash even when the user does not exist so response times do not reveal valid usernames
+  const valid = await verifyPin(pin, user?.pin_hash ?? (await hashPin('0000')));
 
-  if (!user) {
+  if (!user || !valid) {
+    if (user) {
+      const attempts = user.failed_attempts + 1;
+      const lock = attempts >= MAX_FAILED_ATTEMPTS;
+      await env.DB.prepare('UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?')
+        .bind(lock ? 0 : attempts, lock ? Date.now() + LOCKOUT_MS : 0, user.id)
+        .run();
+    }
     return error(401, 'Invalid username or PIN');
   }
 
-  const token = btoa(JSON.stringify([user.id]));
-  return json({ success: true, user, token });
+  await env.DB.prepare('UPDATE users SET failed_attempts = 0, locked_until = 0 WHERE id = ?').bind(user.id).run();
+  return json({
+    success: true,
+    user: { id: user.id, username: user.username },
+    token: await signToken(user.id, env.AUTH_SECRET),
+  });
 });
 
-// ========== DASHBOARD ENDPOINTS ==========
-
-// Get dashboard data
-router.get('/api/dashboard', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
-
-  const result = await env.home_helper.prepare(`
-    SELECT
-      'grocery' as type, id, item, quantity, category, purchased, created_at, NULL, NULL, NULL, NULL
-    FROM grocery WHERE user_id = ?
-    UNION ALL
-    SELECT
-      'appointment' as type, id, title, description, start_time, end_time, location, created_at, NULL, NULL, NULL
-    FROM appointments WHERE user_id = ?
-    UNION ALL
-    SELECT
-      'task' as type, id, title, description, priority, due_date, completed, created_at, NULL, NULL, NULL
-    FROM tasks WHERE user_id = ?
-  `).bind(auth.userId, auth.userId, auth.userId).all();
-
-  const dashboard = {
-    groceries: [] as any[],
-    appointments: [] as any[],
-    tasks: [] as any[],
-  };
-
-  for (const row of result.results as any[]) {
-    if (row.type === 'grocery') {
-      dashboard.groceries.push({
-        id: row.id,
-        item: row.item,
-        quantity: row.quantity,
-        category: row.category,
-        purchased: row.purchased,
-        created_at: row.created_at,
-      });
-    } else if (row.type === 'appointment') {
-      dashboard.appointments.push({
-        id: row.id,
-        title: row.title,
-        description: row.description,
-        start_time: row.start_time,
-        end_time: row.end_time,
-        location: row.location,
-      });
-    } else if (row.type === 'task') {
-      dashboard.tasks.push({
-        id: row.id,
-        title: row.title,
-        description: row.description,
-        priority: row.priority,
-        due_date: row.due_date,
-        completed: row.completed,
-      });
-    }
-  }
-
-  return json({ dashboard });
+// Permanently delete the signed-in user and all of their data
+router.delete('/api/account', withUser, async (req: IRequest, env: Env) => {
+  await env.DB.prepare('DELETE FROM users WHERE id = ?').bind((req as AuthedRequest).userId).run();
+  return json({ success: true });
 });
 
-// ========== GROCERY ENDPOINTS ==========
+// ========== DASHBOARD ==========
 
-// Add grocery item
-router.post('/api/grocery', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
-
-  const { item, quantity, category } = await req.json() as any;
-
-  if (!item?.trim()) {
-    return error(400, 'Item is required');
-  }
-
-  const result = await env.home_helper.prepare(
-    'INSERT INTO grocery (user_id, item, quantity, category) VALUES (?, ?, ?, ?)'
-  ).bind(auth.userId, item.trim(), quantity || '', category || 'General').run();
-
-  return json({ success: true, id: result.meta.last_row_id }, { status: 201 });
+router.get('/api/dashboard', withUser, async (req: IRequest, env: Env) => {
+  const { userId } = req as AuthedRequest;
+  const row = await env.DB.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM grocery WHERE user_id = ? AND purchased = 0) AS groceryToBuy,
+       (SELECT COUNT(*) FROM appointments WHERE user_id = ?) AS appointments,
+       (SELECT COUNT(*) FROM tasks WHERE user_id = ? AND completed = 0) AS tasksPending`
+  )
+    .bind(userId, userId, userId)
+    .first();
+  return json({ dashboard: row });
 });
 
-// Get grocery items
-router.get('/api/grocery', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
+// ========== GROCERY ==========
 
-  const result = await env.home_helper.prepare(
+router.get('/api/grocery', withUser, async (req: IRequest, env: Env) => {
+  const { results } = await env.DB.prepare(
     'SELECT id, item, quantity, category, purchased, created_at FROM grocery WHERE user_id = ? ORDER BY purchased, id DESC'
-  ).bind(auth.userId).all();
-
-  return json({ items: result.results });
+  )
+    .bind((req as AuthedRequest).userId)
+    .all();
+  return json({ items: results });
 });
 
-// Toggle grocery purchased
-router.patch('/api/grocery/:id/toggle', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
+router.post('/api/grocery', withUser, async (req: IRequest, env: Env) => {
+  const body = await readBody(req);
+  const item = text(body.item, 100);
+  if (!item) return error(400, 'Item is required');
 
-  const { id } = (req as any).params as any;
+  const result = await env.DB.prepare('INSERT INTO grocery (user_id, item, quantity, category) VALUES (?, ?, ?, ?)')
+    .bind((req as AuthedRequest).userId, item, text(body.quantity, 40), text(body.category, 40) || 'General')
+    .run();
+  return json({ success: true, id: result.meta.last_row_id }, 201);
+});
 
-  await env.home_helper.prepare(
-    'UPDATE grocery SET purchased = 1 - purchased WHERE id = ? AND user_id = ?'
-  ).bind(id, auth.userId).run();
-
+router.patch('/api/grocery/:id/toggle', withUser, async (req: IRequest, env: Env) => {
+  await env.DB.prepare('UPDATE grocery SET purchased = 1 - purchased WHERE id = ? AND user_id = ?')
+    .bind(req.params.id, (req as AuthedRequest).userId)
+    .run();
   return json({ success: true });
 });
 
-// Delete grocery item
-router.delete('/api/grocery/:id', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
-
-  const { id } = (req as any).params as any;
-
-  await env.home_helper.prepare(
-    'DELETE FROM grocery WHERE id = ? AND user_id = ?'
-  ).bind(id, auth.userId).run();
-
+router.delete('/api/grocery/:id', withUser, async (req: IRequest, env: Env) => {
+  await env.DB.prepare('DELETE FROM grocery WHERE id = ? AND user_id = ?')
+    .bind(req.params.id, (req as AuthedRequest).userId)
+    .run();
   return json({ success: true });
 });
 
-// ========== APPOINTMENTS ENDPOINTS ==========
+// ========== APPOINTMENTS ==========
 
-// Add appointment
-router.post('/api/appointments', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
-
-  const { title, description, start_time, end_time, location } = await req.json() as any;
-
-  if (!title?.trim() || !start_time) {
-    return error(400, 'Title and start_time are required');
-  }
-
-  const result = await env.home_helper.prepare(
-    'INSERT INTO appointments (user_id, title, description, start_time, end_time, location) VALUES (?, ?, ?, ?, ?, ?)'
-  ).bind(auth.userId, title.trim(), description || '', start_time, end_time || '', location || '').run();
-
-  return json({ success: true, id: result.meta.last_row_id }, { status: 201 });
-});
-
-// Get appointments
-router.get('/api/appointments', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
-
-  const result = await env.home_helper.prepare(
+router.get('/api/appointments', withUser, async (req: IRequest, env: Env) => {
+  const { results } = await env.DB.prepare(
     'SELECT id, title, description, start_time, end_time, location FROM appointments WHERE user_id = ? ORDER BY start_time'
-  ).bind(auth.userId).all();
-
-  return json({ appointments: result.results });
+  )
+    .bind((req as AuthedRequest).userId)
+    .all();
+  return json({ appointments: results });
 });
 
-// Delete appointment
-router.delete('/api/appointments/:id', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
+router.post('/api/appointments', withUser, async (req: IRequest, env: Env) => {
+  const body = await readBody(req);
+  const title = text(body.title, 100);
+  const startTime = text(body.start_time, 40);
+  if (!title || !startTime) return error(400, 'Title and start_time are required');
 
-  const { id } = (req as any).params as any;
+  const result = await env.DB.prepare(
+    'INSERT INTO appointments (user_id, title, description, start_time, end_time, location) VALUES (?, ?, ?, ?, ?, ?)'
+  )
+    .bind(
+      (req as AuthedRequest).userId,
+      title,
+      text(body.description, 1000),
+      startTime,
+      text(body.end_time, 40),
+      text(body.location, 200)
+    )
+    .run();
+  return json({ success: true, id: result.meta.last_row_id }, 201);
+});
 
-  await env.home_helper.prepare(
-    'DELETE FROM appointments WHERE id = ? AND user_id = ?'
-  ).bind(id, auth.userId).run();
-
+router.delete('/api/appointments/:id', withUser, async (req: IRequest, env: Env) => {
+  await env.DB.prepare('DELETE FROM appointments WHERE id = ? AND user_id = ?')
+    .bind(req.params.id, (req as AuthedRequest).userId)
+    .run();
   return json({ success: true });
 });
 
-// ========== TASKS ENDPOINTS ==========
+// ========== TASKS ==========
 
-// Add task
-router.post('/api/tasks', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
-
-  const { title, description, priority, due_date } = await req.json() as any;
-
-  if (!title?.trim()) {
-    return error(400, 'Title is required');
-  }
-
-  const result = await env.home_helper.prepare(
-    'INSERT INTO tasks (user_id, title, description, priority, due_date) VALUES (?, ?, ?, ?, ?)'
-  ).bind(auth.userId, title.trim(), description || '', priority || 'Medium', due_date || '').run();
-
-  return json({ success: true, id: result.meta.last_row_id }, { status: 201 });
-});
-
-// Get tasks
-router.get('/api/tasks', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
-
-  const result = await env.home_helper.prepare(
+router.get('/api/tasks', withUser, async (req: IRequest, env: Env) => {
+  const { results } = await env.DB.prepare(
     'SELECT id, title, description, priority, due_date, completed FROM tasks WHERE user_id = ? ORDER BY completed, id DESC'
-  ).bind(auth.userId).all();
-
-  return json({ tasks: result.results });
+  )
+    .bind((req as AuthedRequest).userId)
+    .all();
+  return json({ tasks: results });
 });
 
-// Toggle task completed
-router.patch('/api/tasks/:id/toggle', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
+router.post('/api/tasks', withUser, async (req: IRequest, env: Env) => {
+  const body = await readBody(req);
+  const title = text(body.title, 100);
+  if (!title) return error(400, 'Title is required');
 
-  const { id } = (req as any).params as any;
+  const priority = ['Low', 'Medium', 'High'].includes(body.priority) ? body.priority : 'Medium';
+  const result = await env.DB.prepare(
+    'INSERT INTO tasks (user_id, title, description, priority, due_date) VALUES (?, ?, ?, ?, ?)'
+  )
+    .bind((req as AuthedRequest).userId, title, text(body.description, 1000), priority, text(body.due_date, 20))
+    .run();
+  return json({ success: true, id: result.meta.last_row_id }, 201);
+});
 
-  await env.home_helper.prepare(
-    'UPDATE tasks SET completed = 1 - completed WHERE id = ? AND user_id = ?'
-  ).bind(id, auth.userId).run();
-
+router.patch('/api/tasks/:id/toggle', withUser, async (req: IRequest, env: Env) => {
+  await env.DB.prepare('UPDATE tasks SET completed = 1 - completed WHERE id = ? AND user_id = ?')
+    .bind(req.params.id, (req as AuthedRequest).userId)
+    .run();
   return json({ success: true });
 });
 
-// Delete task
-router.delete('/api/tasks/:id', async (req: Request, env: Env) => {
-  const auth = await requireAuth(req, env);
-  if (!auth) return error(401, 'Unauthorized');
-
-  const { id } = (req as any).params as any;
-
-  await env.home_helper.prepare(
-    'DELETE FROM tasks WHERE id = ? AND user_id = ?'
-  ).bind(id, auth.userId).run();
-
+router.delete('/api/tasks/:id', withUser, async (req: IRequest, env: Env) => {
+  await env.DB.prepare('DELETE FROM tasks WHERE id = ? AND user_id = ?')
+    .bind(req.params.id, (req as AuthedRequest).userId)
+    .run();
   return json({ success: true });
 });
 
-// Health check
+// ========== MISC ==========
+
 router.get('/api/health', () => json({ status: 'ok' }));
-
-router.options('*', () =>
-  new Response(null, { status: 204, headers: corsHeaders }),
-);
-
-// 404 handler
 router.all('*', () => error(404, 'Not Found'));
 
 export default {
-  fetch: (req: Request, env: Env, ctx: ExecutionContext) =>
-    router.handle(req, env, ctx),
+  fetch: (req: Request, env: Env, ctx: ExecutionContext) => router.handle(req, env, ctx),
 };

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { HomeIcon } from '../components/Icons';
+import { APP_NAME, APP_TAGLINE } from '../config';
 import '../styles/auth.css';
 
 const AuthPage: React.FC = () => {
@@ -47,8 +48,8 @@ const AuthPage: React.FC = () => {
           <span className="brand-mark brand-mark-lg">
             <HomeIcon size={26} />
           </span>
-          <h1>Home Helper</h1>
-          <p className="auth-subtitle">Groceries, appointments and tasks in one place.</p>
+          <h1>{APP_NAME}</h1>
+          <p className="auth-subtitle">{APP_TAGLINE}</p>
         </div>
 
         <div className="auth-tabs" role="tablist">

@@ -1,177 +1,106 @@
-# Home Helper - Cloudflare Edition
+# Home Helper: PWA Boilerplate
 
-A modern Progressive Web App (PWA) for managing your household—groceries, appointments, and tasks—built on **Cloudflare Workers** and **Cloudflare D1**.
+A mobile-first **Progressive Web App** for groceries, appointments and tasks. It runs entirely on **your own Cloudflare account** (free tier is enough) and installs on your phone like a native app.
 
-## 🚀 Quick Start
+**Stack:** React + Vite (UI) · Cloudflare Workers (API) · Cloudflare D1 (SQLite database) · one URL serves both.
 
-This version has been refactored from the original Streamlit app to run on Cloudflare's infrastructure.
+## Deploy your own copy in 5 steps
 
-**[→ See the Migration Guide](./MIGRATION_GUIDE.md)**  
-**[→ Setup Instructions](./CLOUDFLARE_REFACTOR.md)**
+You need: [Node.js 20+](https://nodejs.org), a free [Cloudflare account](https://dash.cloudflare.com/sign-up), and this repo cloned (or forked) on your machine.
 
-## ✨ Features
+1. **Choose your app name.** Open `app.config.json` and change `name`, `shortName` and `workerName` (lowercase letters, numbers and dashes only, e.g. `"workerName": "sara-home-helper"`). The worker name becomes your URL.
+2. **Install:** `npm install`
+3. **Set up Cloudflare:** `npm run setup`
+   A browser window opens so you can log in to Cloudflare. The script then creates your database, applies the schema, deploys the app and creates a secret for signing logins. It is safe to run again.
+4. **Open the URL** printed at the end (`https://<workerName>.<your-subdomain>.workers.dev`) and register your account.
+5. **Install it on your phone** (see below).
 
-- 📱 **Progressive Web App** - Install on your phone
-- 🔐 **Secure Authentication** - 4-digit PIN per user
-- 🛒 **Grocery Lists** - Organize by category
-- 📅 **Appointments** - Schedule and track events
-- ✅ **Tasks** - Prioritize and manage to-dos
-- 🌍 **Global** - Instant worldwide deployment
-- ⚡ **Fast** - <50ms API responses
-- 🔄 **Multi-device Sync** - Access from anywhere
+After the first time, publish any change with `npm run deploy`.
 
-## 🛠️ Tech Stack
+## Install on your phone
 
-- **Backend**: Cloudflare Workers + TypeScript
-- **Database**: Cloudflare D1 (SQLite)
-- **Frontend**: React 18 + TypeScript
-- **Deployment**: Cloudflare Pages + Workers
-- **Build Tool**: Vite
+| Phone | Steps |
+|---|---|
+| **iPhone** (use Safari) | Open your URL → Share button → **Add to Home Screen** → Add |
+| **Android** (use Chrome) | Open your URL → ⋮ menu → **Install app** (or **Add to Home screen**) |
 
-## 📋 Requirements
+It then opens full screen with its own icon. If you change the name, colours or icon later, delete the old home-screen icon and add it again to see the update.
 
-- Node.js 18+
-- Cloudflare account (free tier works)
-- npm or yarn
+## Make it yours
 
-## 🚀 Setup
+Everything students usually change is in **`app.config.json`**:
 
-1. **Install dependencies**:
-   ```bash
-   npm install
-   cd frontend && npm install && cd ..
-   ```
+| Setting | What it does |
+|---|---|
+| `name`, `shortName`, `tagline` | App name (title bar, sign-in screen, home-screen label) and the line under it |
+| `workerName` | Your Cloudflare Worker name, so your URL. **Pick it once**: changing it later deploys a *new* app |
+| `theme.accent`, `theme.accentAlt` | Main brand colour and the second colour used in gradients and the icon |
+| `theme.lightBackground`, `theme.darkBackground` | Page and phone status-bar colour in light / dark mode |
+| `background.image` | Path to the background photo (see below) |
+| `background.focusMobile`, `focusDesktop` | Which part of the photo stays visible on phones and wide screens (CSS `background-position`) |
 
-2. **Create Cloudflare D1 database**:
-   ```bash
-   wrangler d1 create home_helper
-   ```
+The app follows the phone's light/dark setting automatically, and the app icon is generated from your colours. Save the file and the dev server refreshes by itself.
 
-3. **Run locally**:
-   ```bash
-   # Terminal 1: Backend
-   npm run dev
+**Change the background photo:** put your image in `frontend/public/images/`, then set `background.image` to `"/images/your-file.jpg"`. Use a landscape photo about 1920px wide; adjust `focusMobile` (e.g. `"70% center"`) until the important part shows on a phone.
 
-   # Terminal 2: Frontend (from frontend/ dir)
-   npm run dev
-   ```
+**Use your own logo:** save a square PNG (512×512 or bigger) as `frontend/icon.png`. It replaces the generated icon.
 
-4. **Deploy**:
-   ```bash
-   npm run deploy
-   ```
+## Run it locally
 
-See [CLOUDFLARE_REFACTOR.md](./CLOUDFLARE_REFACTOR.md) for detailed instructions.
-
-## 📂 Project Structure
-
-```
-├── migrations/              # Database schemas
-├── src/                    # Cloudflare Workers API
-├── frontend/               # React application
-│   ├── src/pages/         # Page components
-│   ├── src/components/    # Feature components
-│   ├── src/styles/        # CSS modules
-│   └── src/context/       # Auth context
-├── wrangler.toml          # Cloudflare config
-└── package.json           # Dependencies
-```
-
-## 🔐 Authentication
-
-- **Register**: Create a username and 4-digit PIN
-- **Login**: Use same credentials on other devices
-- **Data**: Each user sees only their own data
-
-## 📚 API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Create account |
-| POST | `/api/auth/login` | Sign in |
-| GET | `/api/dashboard` | All user data |
-| POST | `/api/grocery` | Add item |
-| GET | `/api/grocery` | List items |
-| PATCH | `/api/grocery/:id/toggle` | Mark purchased |
-| DELETE | `/api/grocery/:id` | Remove item |
-| POST | `/api/appointments` | Add appointment |
-| GET | `/api/appointments` | List appointments |
-| DELETE | `/api/appointments/:id` | Remove appointment |
-| POST | `/api/tasks` | Add task |
-| GET | `/api/tasks` | List tasks |
-| PATCH | `/api/tasks/:id/toggle` | Mark complete |
-| DELETE | `/api/tasks/:id` | Remove task |
-
-See [CLOUDFLARE_REFACTOR.md](./CLOUDFLARE_REFACTOR.md) for full documentation.
-
-## 🧪 Testing
-
-### Local Development Testing
 ```bash
-# Start both servers (backend & frontend)
-./test-mobile.sh
-
-# This opens servers at:
-# - Frontend: http://localhost:3000
-# - Backend: http://localhost:8787
+npm run dev
 ```
 
-### Comprehensive Testing Guides
+Open http://localhost:3000. This starts the UI with hot reload plus the API with a local test database; it doesn't touch your live data. Check the API any time with `npm run smoke` (while `npm run dev` is running).
 
-| Platform | Guide | Coverage |
-|----------|-------|----------|
-| 📱 **iOS** | [iOS_TESTING_GUIDE.md](./iOS_TESTING_GUIDE.md) | Installation, layout, offline, performance |
-| 🤖 **Android** | [ANDROID_TESTING_GUIDE.md](./ANDROID_TESTING_GUIDE.md) | Installation, layout, offline, Material Design |
-| 🧪 **PWA Features** | [PWA_MOBILE_TESTING.md](./PWA_MOBILE_TESTING.md) | Service worker, manifest, caching |
-| 📐 **Responsive Layouts** | [MOBILE_LAYOUTS.md](./MOBILE_LAYOUTS.md) | ASCII previews of all screen sizes |
-| ✅ **Deployment** | [DEPLOYMENT_CHECKLIST.md](./DEPLOYMENT_CHECKLIST.md) | Pre-launch verification |
+## Commands
 
-### Device Emulation Testing
+| Command | What it does |
+|---|---|
+| `npm run setup` | One-time: log in, create the database, deploy, create the login secret |
+| `npm run deploy` | Build and publish your latest changes |
+| `npm run dev` | Local development with hot reload |
+| `npm run smoke` | Test every API endpoint (`npm run smoke -- https://your-url` tests your live app) |
+| `npm run typecheck` | Check the TypeScript for mistakes |
+| `npm run icons` | Regenerate app icons (runs automatically on dev and build) |
 
-**Chrome DevTools**:
-1. Open DevTools (F12)
-2. Toggle Device Toolbar (Ctrl+Shift+M or Cmd+Shift+M)
-3. Select device preset (iPhone SE, Pixel 7, iPad, etc.)
-4. Test responsive layout
-5. Use offline mode to test cache
+## Project map
 
-### Backend Tests
-```bash
-npm run test
+```
+app.config.json        ← name, colours, background: start here
+wrangler.toml          ← Cloudflare settings (managed by `npm run setup`)
+migrations/            ← database schema (add 0002_*.sql for changes)
+src/                   ← API (Cloudflare Worker): index.ts routes, auth.ts login security
+frontend/src/          ← React app: pages/, components/, styles/, context/
+frontend/public/       ← sw.js (offline support), images/ (background photo)
+scripts/               ← setup, deploy, dev, icons, smoke-test helpers
+.github/copilot-instructions.md  ← guidance GitHub Copilot follows in this repo
 ```
 
-### Frontend Tests
-```bash
-cd frontend && npm run test && cd ..
-```
+## Build with GitHub Copilot
 
-## 🌐 Deployment
+Open the repo in VS Code with GitHub Copilot. Copilot automatically reads `.github/copilot-instructions.md`, so it already knows how this project works. Try prompts like:
 
-Production deployment is automatic via GitHub Actions when you push to main (requires setup).
+- *"Rename the app to Sara's Kitchen and make the accent colour teal."*
+- *"Use the photo I added in frontend/public/images/kitchen.jpg as the background."*
+- *"Add a Notes tab where I can save short notes, with a database table and API."*
+- *"Add a 'Delete all purchased' button to the grocery list."*
+- *"Deploy my latest changes."*
 
-Manual deployment:
-```bash
-npm run deploy
-```
+## Security notes
 
-## 📖 Documentation
+- PINs are stored hashed (PBKDF2) and logins use signed tokens that expire after 30 days. Five wrong PINs lock an account for 15 minutes.
+- A 4-digit PIN is fine for a family app but is not strong. Don't store sensitive data.
+- Anyone with your URL can register. After your family has signed up, set `ALLOW_REGISTRATION = "false"` in `wrangler.toml` and run `npm run deploy`.
+- Never commit `.dev.vars` or any API tokens (they are git-ignored).
 
-- [Cloudflare Refactor Guide](./CLOUDFLARE_REFACTOR.md) - Setup & deployment
-- [Migration Guide](./MIGRATION_GUIDE.md) - What changed from Streamlit
-- [Cloudflare Workers Docs](https://developers.cloudflare.com/workers/)
-- [D1 Documentation](https://developers.cloudflare.com/d1/)
+## Troubleshooting
 
-## 🤝 Contributing
-
-1. Create a feature branch: `git checkout -b feature/my-feature`
-2. Make changes and test locally
-3. Push: `git push origin feature/my-feature`
-4. Create a Pull Request
-
-## 📝 License
-
-[Your License Here]
-
----
-
-**Built with ❤️ on Cloudflare**
+| Problem | Fix |
+|---|---|
+| `wrangler.toml still has database_id = "REPLACE_WITH..."` | Run `npm run setup` first |
+| Login page says "Server is not configured" | Run `npm run setup` again (it creates the missing secret) |
+| Home-screen app shows old name/colours | Remove it from the home screen and add it again |
+| Worker name rejected | Use only lowercase letters, numbers and dashes in `workerName` |
+| `npm run setup` can't log in (remote/Codespaces) | Create an API token in the Cloudflare dashboard (template: *Edit Cloudflare Workers*), set it as the `CLOUDFLARE_API_TOKEN` environment variable, then run `npm run setup` again |
+| Port 3000 or 8787 already in use | Stop the other `npm run dev` that is still running |

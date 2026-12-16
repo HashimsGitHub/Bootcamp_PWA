@@ -2,19 +2,21 @@ name = "home-helper"
 main = "src/index.ts"
 compatibility_date = "2024-12-16"
 
+# `npm run setup` keeps `name` and `database_name` in sync with "workerName" in app.config.json
+# and fills in database_id. Do not edit those three by hand.
+
+# The built React app. Only /api/* requests run the Worker; everything else is served as static files.
 [assets]
 directory = "./dist"
-binding = "ASSETS"
-run_worker_first = ["/api/*"]
 not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
-[env.production]
-vars = { ENVIRONMENT = "production" }
-
-[env.development]
-vars = { ENVIRONMENT = "development" }
+[vars]
+# Set to "false" (then run `npm run deploy`) once your family/friends have signed up
+ALLOW_REGISTRATION = "true"
 
 [[d1_databases]]
-binding = "home_helper"
-database_name = "home_helper"
-database_id = "eeb0e9cf-56bd-47e1-bcbd-0cf575e4592c"
+binding = "DB"
+database_name = "home-helper-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"

@@ -1,22 +1,27 @@
 {
-  "name": "home-helper-cloudflare",
+  "name": "home-helper-boilerplate",
   "version": "1.0.0",
-  "description": "Home Helper PWA running on Cloudflare Workers with D1 Database",
+  "private": true,
+  "description": "Home Helper: a PWA boilerplate (React + Cloudflare Workers + D1) for the AI Bootcamp",
   "type": "module",
+  "workspaces": ["frontend"],
+  "engines": { "node": ">=20" },
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "npm run frontend:build && wrangler deploy",
-    "frontend:dev": "cd frontend && npm run dev",
-    "frontend:build": "cd frontend && npm run build",
-    "type-check": "tsc --noEmit"
-  },
-  "devDependencies": {
-    "@cloudflare/workers-types": "^4.20231218.0",
-    "itty-router": "^4.0.3",
-    "typescript": "^5.3.3",
-    "wrangler": "^4.173.1"
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build -w frontend",
+    "deploy": "node scripts/deploy.mjs",
+    "icons": "node scripts/icons.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p frontend",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@cloudflare/workers-types": "^4.20231218.0"
+    "itty-router": "^4.2.2"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "sharp": "^0.34.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^4.0.0"
   }
 }
