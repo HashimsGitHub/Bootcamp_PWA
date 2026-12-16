@@ -1,8 +1,7 @@
 import { Router } from 'itty-router';
-import { error, json } from 'itty-router-extras';
 
 interface Env {
-  DB: D1Database;
+  home_helper: D1Database;
   ENVIRONMENT: string;
 }
 
@@ -12,6 +11,15 @@ interface AuthContext {
 }
 
 const router = Router();
+
+const json = (body: unknown, init?: ResponseInit) =>
+  new Response(JSON.stringify(body), {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
+  });
+
+const error = (status: number, message: string) =>
+  json({ error: message }, { status });
 
 // Utility function to hash PIN (in production, use proper bcrypt)
 const hashPin = (pin: string): string => pin; // Note: implement proper hashing in production
@@ -45,13 +53,17 @@ router.post('/api/auth/register', async (req: Request, env: Env) => {
   }
 
   try {
-    const result = await env.DB.prepare(
+    const result = await env.home_helper.prepare(
       'INSERT INTO homehelper_users (username, pin) VALUES (?, ?)'
     ).bind(username.trim(), pin).run();
 
-    const user = await env.DB.prepare(
+    const user = await env.home_helper.prepare(
       'SELECT id, username FROM homehelper_users WHERE username = ?'
     ).bind(username.trim()).first();
+
+    if (!user) {
+      return error(500, 'Registration failed');
+    }
 
     const token = btoa(JSON.stringify([user.id]));
     return json({ success: true, user, token }, { status: 201 });
@@ -71,7 +83,7 @@ router.post('/api/auth/login', async (req: Request, env: Env) => {
     return error(400, 'Username and PIN are required');
   }
 
-  const user = await env.DB.prepare(
+  const user = await env.home_helper.prepare(
     'SELECT id, username FROM homehelper_users WHERE username = ? COLLATE NOCASE AND pin = ?'
   ).bind(username.trim(), pin).first();
 
@@ -90,7 +102,7 @@ router.get('/api/dashboard', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const result = await env.DB.prepare(`
+  const result = await env.home_helper.prepare(`
     SELECT
       'grocery' as type, id, item, quantity, category, purchased, created_at, NULL, NULL, NULL, NULL
     FROM grocery WHERE user_id = ?
@@ -157,7 +169,7 @@ router.post('/api/grocery', async (req: Request, env: Env) => {
     return error(400, 'Item is required');
   }
 
-  const result = await env.DB.prepare(
+  const result = await env.home_helper.prepare(
     'INSERT INTO grocery (user_id, item, quantity, category) VALUES (?, ?, ?, ?)'
   ).bind(auth.userId, item.trim(), quantity || '', category || 'General').run();
 
@@ -169,7 +181,7 @@ router.get('/api/grocery', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const result = await env.DB.prepare(
+  const result = await env.home_helper.prepare(
     'SELECT id, item, quantity, category, purchased, created_at FROM grocery WHERE user_id = ? ORDER BY purchased, id DESC'
   ).bind(auth.userId).all();
 
@@ -181,9 +193,9 @@ router.patch('/api/grocery/:id/toggle', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const { id } = req.params as any;
+  const { id } = (req as any).params as any;
 
-  await env.DB.prepare(
+  await env.home_helper.prepare(
     'UPDATE grocery SET purchased = 1 - purchased WHERE id = ? AND user_id = ?'
   ).bind(id, auth.userId).run();
 
@@ -195,9 +207,9 @@ router.delete('/api/grocery/:id', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const { id } = req.params as any;
+  const { id } = (req as any).params as any;
 
-  await env.DB.prepare(
+  await env.home_helper.prepare(
     'DELETE FROM grocery WHERE id = ? AND user_id = ?'
   ).bind(id, auth.userId).run();
 
@@ -217,7 +229,7 @@ router.post('/api/appointments', async (req: Request, env: Env) => {
     return error(400, 'Title and start_time are required');
   }
 
-  const result = await env.DB.prepare(
+  const result = await env.home_helper.prepare(
     'INSERT INTO appointments (user_id, title, description, start_time, end_time, location) VALUES (?, ?, ?, ?, ?, ?)'
   ).bind(auth.userId, title.trim(), description || '', start_time, end_time || '', location || '').run();
 
@@ -229,7 +241,7 @@ router.get('/api/appointments', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const result = await env.DB.prepare(
+  const result = await env.home_helper.prepare(
     'SELECT id, title, description, start_time, end_time, location FROM appointments WHERE user_id = ? ORDER BY start_time'
   ).bind(auth.userId).all();
 
@@ -241,9 +253,9 @@ router.delete('/api/appointments/:id', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const { id } = req.params as any;
+  const { id } = (req as any).params as any;
 
-  await env.DB.prepare(
+  await env.home_helper.prepare(
     'DELETE FROM appointments WHERE id = ? AND user_id = ?'
   ).bind(id, auth.userId).run();
 
@@ -263,7 +275,7 @@ router.post('/api/tasks', async (req: Request, env: Env) => {
     return error(400, 'Title is required');
   }
 
-  const result = await env.DB.prepare(
+  const result = await env.home_helper.prepare(
     'INSERT INTO tasks (user_id, title, description, priority, due_date) VALUES (?, ?, ?, ?, ?)'
   ).bind(auth.userId, title.trim(), description || '', priority || 'Medium', due_date || '').run();
 
@@ -275,7 +287,7 @@ router.get('/api/tasks', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const result = await env.DB.prepare(
+  const result = await env.home_helper.prepare(
     'SELECT id, title, description, priority, due_date, completed FROM tasks WHERE user_id = ? ORDER BY completed, id DESC'
   ).bind(auth.userId).all();
 
@@ -287,9 +299,9 @@ router.patch('/api/tasks/:id/toggle', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const { id } = req.params as any;
+  const { id } = (req as any).params as any;
 
-  await env.DB.prepare(
+  await env.home_helper.prepare(
     'UPDATE tasks SET completed = 1 - completed WHERE id = ? AND user_id = ?'
   ).bind(id, auth.userId).run();
 
@@ -301,9 +313,9 @@ router.delete('/api/tasks/:id', async (req: Request, env: Env) => {
   const auth = await requireAuth(req, env);
   if (!auth) return error(401, 'Unauthorized');
 
-  const { id } = req.params as any;
+  const { id } = (req as any).params as any;
 
-  await env.DB.prepare(
+  await env.home_helper.prepare(
     'DELETE FROM tasks WHERE id = ? AND user_id = ?'
   ).bind(id, auth.userId).run();
 

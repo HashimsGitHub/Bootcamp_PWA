@@ -9,10 +9,6 @@ vars = { ENVIRONMENT = "production" }
 vars = { ENVIRONMENT = "development" }
 
 [[d1_databases]]
-binding = "DB"
+binding = "home_helper"
 database_name = "home_helper"
-database_id = "home-helper-db"
-
-[[migrations]]
-tag = "v1"
-path = "migrations"
+database_id = "eeb0e9cf-56bd-47e1-bcbd-0cf575e4592c"
