@@ -37,7 +37,7 @@ const AuthPage: React.FC = () => {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h1>🏠 Home Helper</h1>
+        <h1>HOME<span style={{ color: "var(--magenta)", WebkitTextFillColor: "var(--magenta)" }}>//</span>HELPER</h1>
         
         <div className="auth-tabs">
           <button

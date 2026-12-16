@@ -23,11 +23,11 @@ const AppContent: React.FC = () => {
       scope: '/',
       display: 'standalone',
       orientation: 'portrait-primary',
-      background_color: '#ffffff',
-      theme_color: '#4CAF50',
+      background_color: '#05060b',
+      theme_color: '#05060b',
       icons: [
         {
-          src: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect fill="%234CAF50" width="192" height="192"/><text x="96" y="128" font-size="120" font-weight="bold" text-anchor="middle" fill="white">🏠</text></svg>',
+          src: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect fill="%2305060b" width="192" height="192"/><text x="96" y="128" font-size="120" font-weight="bold" text-anchor="middle" fill="white">🏠</text></svg>',
           sizes: '192x192',
           type: 'image/svg+xml',
           purpose: 'any',
@@ -42,7 +42,7 @@ const AppContent: React.FC = () => {
 
     // Add meta tags for PWA
     const metaTags = [
-      { name: 'theme-color', content: '#4CAF50' },
+      { name: 'theme-color', content: '#05060b' },
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },

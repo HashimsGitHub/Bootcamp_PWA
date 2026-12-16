@@ -12,7 +12,7 @@ const HomePage: React.FC = () => {
   return (
     <div className="home-container">
       <header className="app-header">
-        <h1>🏠 Home Helper</h1>
+        <h1>HOME<span style={{ color: "var(--magenta)", WebkitTextFillColor: "var(--magenta)" }}>//</span>HELPER</h1>
         <div className="user-info">
           <span>Welcome, {user?.username}</span>
           <button onClick={logout} className="logout-btn">Sign Out</button>
