@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { HomeIcon } from '../components/Icons';
 import '../styles/auth.css';
 
 const AuthPage: React.FC = () => {
@@ -34,21 +35,38 @@ const AuthPage: React.FC = () => {
     }
   };
 
+  const switchMode = (login: boolean) => {
+    setIsLogin(login);
+    setError('');
+  };
+
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h1>HOME<span style={{ color: "var(--magenta)", WebkitTextFillColor: "var(--magenta)" }}>//</span>HELPER</h1>
-        
-        <div className="auth-tabs">
+        <div className="auth-brand">
+          <span className="brand-mark brand-mark-lg">
+            <HomeIcon size={26} />
+          </span>
+          <h1>Home Helper</h1>
+          <p className="auth-subtitle">Groceries, appointments and tasks in one place.</p>
+        </div>
+
+        <div className="auth-tabs" role="tablist">
           <button
+            type="button"
+            role="tab"
+            aria-selected={isLogin}
             className={`tab ${isLogin ? 'active' : ''}`}
-            onClick={() => { setIsLogin(true); setError(''); }}
+            onClick={() => switchMode(true)}
           >
             Sign In
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={!isLogin}
             className={`tab ${!isLogin ? 'active' : ''}`}
-            onClick={() => { setIsLogin(false); setError(''); }}
+            onClick={() => switchMode(false)}
           >
             Register
           </button>
@@ -60,6 +78,8 @@ const AuthPage: React.FC = () => {
             <input
               id="username"
               type="text"
+              autoComplete="username"
+              autoCapitalize="none"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Enter your username"
@@ -68,32 +88,37 @@ const AuthPage: React.FC = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="pin">4-Digit PIN</label>
+            <label htmlFor="pin">4-digit PIN</label>
             <input
               id="pin"
               type="password"
+              inputMode="numeric"
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
               maxLength={4}
               value={pin}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, '');
-                setPin(val);
-              }}
-              placeholder="0000"
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+              placeholder="••••"
               required
             />
           </div>
 
-          {error && <div className="error-message">{error}</div>}
+          {error && (
+            <div className="error-message" role="alert">
+              {error}
+            </div>
+          )}
 
           <button type="submit" disabled={loading} className="submit-btn">
-            {loading ? 'Processing...' : (isLogin ? 'Sign In' : 'Register')}
+            {loading ? 'Please wait…' : isLogin ? 'Sign In' : 'Create account'}
           </button>
         </form>
 
         <p className="auth-note">
-          {isLogin 
-            ? "Don't have an account? Switch to Register."
-            : 'Already have an account? Switch to Sign In.'}
+          {isLogin ? (
+            <>New here? <button type="button" className="link-btn" onClick={() => switchMode(false)}>Create an account</button></>
+          ) : (
+            <>Already registered? <button type="button" className="link-btn" onClick={() => switchMode(true)}>Sign in</button></>
+          )}
         </p>
       </div>
     </div>

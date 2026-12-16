@@ -23,11 +23,11 @@ const AppContent: React.FC = () => {
       scope: '/',
       display: 'standalone',
       orientation: 'portrait-primary',
-      background_color: '#05060b',
-      theme_color: '#05060b',
+      background_color: '#f4f6fb',
+      theme_color: '#4f46e5',
       icons: [
         {
-          src: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect fill="%2305060b" width="192" height="192"/><text x="96" y="128" font-size="120" font-weight="bold" text-anchor="middle" fill="white">🏠</text></svg>',
+          src: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect fill="%234f46e5" width="192" height="192"/><text x="96" y="128" font-size="120" font-weight="bold" text-anchor="middle" fill="white">🏠</text></svg>',
           sizes: '192x192',
           type: 'image/svg+xml',
           purpose: 'any',
@@ -42,12 +42,10 @@ const AppContent: React.FC = () => {
 
     // Add meta tags for PWA
     const metaTags = [
-      { name: 'theme-color', content: '#05060b' },
       { name: 'mobile-web-app-capable', content: 'yes' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
-      { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'default' },
       { name: 'apple-mobile-web-app-title', content: 'Home Helper' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1, maximum-scale=1' },
     ];
 
     metaTags.forEach(({ name, content }) => {
