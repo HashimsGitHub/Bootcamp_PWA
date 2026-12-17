@@ -59,7 +59,7 @@ const HomePage: React.FC = () => {
             <>
               <p className="page-eyebrow">{greeting()}</p>
               <h1 className="page-title">{user?.username}</h1>
-              <p className="page-subtitle">Home at a Glance</p>
+              <p className="page-subtitle">Your Home at a Glance</p>
             </>
           ) : (
             <h1 className="page-title">{current.title}</h1>
