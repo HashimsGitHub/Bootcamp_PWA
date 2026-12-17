@@ -2,7 +2,7 @@
   "name": "Home Helper",
   "shortName": "Home Helper",
   "tagline": "Groceries, appointments and tasks in one place.",
-  "workerName": "home-helper-pwa",
+  "workerName": "home-helper",
   "theme": {
     "accent": "#4f46e5",
     "accentAlt": "#7c3aed",
