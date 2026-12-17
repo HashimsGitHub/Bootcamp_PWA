@@ -52,14 +52,14 @@ export const setTomlValue = (key, value) => {
   writeFileSync(WRANGLER_TOML, toml.replace(pattern, `$1"${value}"`));
 };
 
-// Make wrangler.toml match the worker name chosen in app.config.json
+// Make wrangler.toml match the worker name in app.config.json. The database name stays fixed
+// (database names only need to be unique within one Cloudflare account).
 export const syncWorkerName = () => {
   const { workerName } = readConfig();
   if (!/^[a-z0-9][a-z0-9-]{0,53}$/.test(workerName ?? '')) {
     fail('"workerName" in app.config.json must use only lowercase letters, numbers and dashes (e.g. "my-home-helper").');
   }
   setTomlValue('name', workerName);
-  setTomlValue('database_name', `${workerName}-db`);
   return workerName;
 };
 

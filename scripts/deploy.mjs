@@ -10,6 +10,12 @@ const deployWorker = async () => {
   let result = await wrangler(['deploy'], { allowFailure: true });
 
   if (result.status !== 0 && /register a workers\.dev subdomain/i.test(result.output)) {
+    if (!process.stdin.isTTY) {
+      fail(
+        'Your Cloudflare account has no workers.dev address yet. Open https://dash.cloudflare.com, go to Workers & Pages, ' +
+          'choose your free subdomain when asked, then run this again.'
+      );
+    }
     console.log('\n🌐 First deploy on this account: Cloudflare needs a free workers.dev address for you.');
     console.log('   When asked, type a short name (for example your first name) and press Enter.\n');
     await wrangler(['deploy'], { interactive: true });

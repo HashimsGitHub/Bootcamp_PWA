@@ -4,33 +4,49 @@ A mobile-first **Progressive Web App** for groceries, appointments and tasks. It
 
 **Stack:** React + Vite (UI) · Cloudflare Workers (API) · Cloudflare D1 (SQLite database) · one URL serves both.
 
-## Deploy your own copy in 5 steps
+## Deploy your own copy
 
-You need: [Node.js 20+](https://nodejs.org), a free [Cloudflare account](https://dash.cloudflare.com/sign-up), and your own copy of this repo open in VS Code.
+Every student gets their **own copy of the code** (GitHub) running on their **own Cloudflare account**. Nothing is shared and you don't need to rename anything: the app name, worker name and database name are the same for everyone, and your URL is made unique by your own Cloudflare `workers.dev` address.
 
-**Get the code:** on GitHub click **Fork** (top right) to copy this repo to your own account, then open your copy in VS Code (clone it) or use **Code → Codespaces → Create codespace**. Type the commands below in the VS Code terminal (**Terminal → New Terminal**).
+**You need (all free):** a [GitHub account](https://github.com/signup) and a [Cloudflare account](https://dash.cloudflare.com/sign-up).
 
-**Prefer to let GitHub Copilot do it?** Open Copilot Chat in agent mode and say *"Deploy this app to my Cloudflare account."* It will follow `.github/copilot-instructions.md` and run the commands for you; you only need to log in to Cloudflare in the browser window it opens.
+### Step 1: Get your own copy of the code
 
-1. **Choose your app name.** Open `app.config.json` and change `name`, `shortName` and `workerName` (lowercase letters, numbers and dashes only, e.g. `"workerName": "sara-home-helper"`). The worker name becomes your URL.
-2. **Install:** `npm install`
-3. **Set up Cloudflare:** `npm run setup`
-   A browser window opens so you can log in to Cloudflare. The script then creates your database, applies the schema, deploys the app and creates a secret for signing logins. It is safe to run again.
-   *On a brand-new Cloudflare account it also asks you to choose a free `workers.dev` address: type a short name such as your first name and press Enter.*
-4. **Open the URL** printed at the end (`https://<workerName>.<your-subdomain>.workers.dev`). You will see the sign-in screen; register your account.
-5. **Install it on your phone** (see below).
+On the GitHub page of this repo click **Use this template → Create a new repository** (or **Fork**, top right). Name it whatever you like and keep it under your own account. Then open your copy in VS Code (clone it) or click **Code → Codespaces → Create codespace**.
+
+### Step 2: Deploy to your Cloudflare account
+
+Pick **one** of these. Option A is easiest and keeps your app updated automatically.
+
+#### Option A: Automatic deploys with GitHub (recommended)
+
+Every push to `main` is built and published by `.github/workflows/deploy.yml`. One-time setup:
+
+1. **Pick your free `workers.dev` address.** Log in at [dash.cloudflare.com](https://dash.cloudflare.com), open **Workers & Pages** and, if asked, choose a short subdomain (for example your first name). Skip this if you already have one.
+2. **Create an API token.** Go to **My Profile → API Tokens → Create Token**, use the **Edit Cloudflare Workers** template, then click **Add more → Account → D1 → Edit**. Create the token and copy it (you only see it once).
+3. **Copy your Account ID.** On the **Workers & Pages** overview page, copy the **Account ID** shown on the right.
+4. **Add two secrets in GitHub.** In your repo open **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `CLOUDFLARE_API_TOKEN`: the token from step 2
+   - `CLOUDFLARE_ACCOUNT_ID`: the ID from step 3
+5. **Run the deploy.** Open the **Actions** tab (click **I understand my workflows, enable them** if GitHub asks), choose **Deploy to Cloudflare → Run workflow**. After about a minute the job turns green.
+6. **Find your URL.** Open the finished run, then the `deploy` job and the last step (`npm run setup`). The log ends with `https://home-helper.<your-subdomain>.workers.dev`. Open it, register your account, and install it on your phone (see below).
+
+From now on, **every push to `main` deploys automatically**. The first run creates your database and the secret that signs logins; later runs only apply new changes.
+
+Until both secrets exist the workflow skips the deploy with a warning instead of failing.
+
+#### Option B: Deploy from your computer or Codespace
+
+You need [Node.js 20+](https://nodejs.org). In the VS Code terminal (**Terminal → New Terminal**):
+
+1. `npm install`
+2. `npm run setup`
+   A browser window opens so you can log in to Cloudflare. The script creates your database, applies the schema, deploys the app and creates the login secret. It is safe to run again. *On a brand-new Cloudflare account it also asks you to choose a free `workers.dev` address: type a short name such as your first name and press Enter.*
+3. Open the URL printed at the end and register your account.
 
 After the first time, publish any change with `npm run deploy`.
 
-### Auto-deploy on every push to `main`
-
-The workflow in `.github/workflows/deploy.yml` deploys automatically whenever you push to `main`. One-time setup:
-
-1. In the Cloudflare dashboard, create an API token (**My Profile → API Tokens → Create Token**, template *Edit Cloudflare Workers*, then also add **Account → D1 → Edit**).
-2. Copy your **Account ID** (Workers & Pages overview page).
-3. In GitHub, open **Settings → Secrets and variables → Actions** and add two repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-
-Until both secrets exist the workflow skips the deploy (with a warning) instead of failing. Check progress in the repository's **Actions** tab.
+**Prefer to let GitHub Copilot do it?** Open Copilot Chat in agent mode and say *"Deploy this app to my Cloudflare account."* It follows `.github/copilot-instructions.md` and runs the commands for you; you only log in to Cloudflare in the browser window it opens.
 
 ## Install on your phone
 
@@ -48,7 +64,7 @@ Everything students usually change is in **`app.config.json`**:
 | Setting | What it does |
 |---|---|
 | `name`, `shortName`, `tagline` | App name (title bar, sign-in screen, home-screen label) and the line under it |
-| `workerName` | Your Cloudflare Worker name, so your URL. **Pick it once**: changing it later deploys a *new* app |
+| `workerName` | Your Cloudflare Worker name (part of your URL). The default is fine for everyone. If you change it, the next deploy creates a *new* app with an empty database |
 | `theme.accent`, `theme.accentAlt` | Main brand colour and the second colour used in gradients and the icon |
 | `theme.lightBackground`, `theme.darkBackground` | Page and phone status-bar colour in light / dark mode |
 | `background.image` | Path to the background photo (see below) |
@@ -84,6 +100,7 @@ Open http://localhost:3000. This starts the UI with hot reload plus the API with
 ```
 app.config.json        ← name, colours, background: start here
 wrangler.toml          ← Cloudflare settings (managed by `npm run setup`)
+.github/workflows/     ← deploy.yml: auto-deploy on push to main
 migrations/            ← database schema (add 0002_*.sql for changes)
 src/                   ← API (Cloudflare Worker): index.ts routes, auth.ts login security
 frontend/src/          ← React app: pages/, components/, styles/, context/
@@ -117,5 +134,8 @@ Open the repo in VS Code with GitHub Copilot. Copilot automatically reads `.gith
 | Login page says "Server is not configured" | Run `npm run setup` again (it creates the missing secret) |
 | Home-screen app shows old name/colours | Remove it from the home screen and add it again |
 | Worker name rejected | Use only lowercase letters, numbers and dashes in `workerName` |
+| GitHub Action says "Skipping deploy" | Add the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets (Option A, step 4) |
+| GitHub Action fails with "no workers.dev address" | Open **Workers & Pages** in the Cloudflare dashboard once and choose your subdomain, then re-run the workflow |
+| GitHub Action fails with an authentication or permission error | Recreate the API token with the **Edit Cloudflare Workers** template plus **Account → D1 → Edit**, and update the secret |
 | `npm run setup` can't log in (remote/Codespaces) | Create an API token in the Cloudflare dashboard (template: *Edit Cloudflare Workers*), set it as the `CLOUDFLARE_API_TOKEN` environment variable, then run `npm run setup` again |
 | Port 3000 or 8787 already in use | Stop the other `npm run dev` that is still running |

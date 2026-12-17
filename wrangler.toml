@@ -2,8 +2,9 @@ name = "home-helper"
 main = "src/index.ts"
 compatibility_date = "2024-12-16"
 
-# `npm run setup` keeps `name` and `database_name` in sync with "workerName" in app.config.json
-# and fills in database_id. Do not edit those three by hand.
+# `npm run setup` keeps `name` in sync with "workerName" in app.config.json and fills in database_id.
+# The database name is the same for everyone (each student has their own Cloudflare account).
+# Do not edit `name` or `database_id` by hand.
 
 # The built React app. Only /api/* requests run the Worker; everything else is served as static files.
 [assets]

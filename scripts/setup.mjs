@@ -10,13 +10,17 @@ const workerName = syncWorkerName();
 const databaseName = getTomlValue('database_name');
 console.log(`\n🏠 Setting up "${workerName}" on your Cloudflare account\n`);
 
-// 1. Log in (opens your browser the first time)
-const whoami = await wrangler(['whoami'], { quiet: true, allowFailure: true });
-if (/not authenticated|not logged in/i.test(whoami.output) || whoami.status !== 0) {
-  console.log('🔐 Logging in to Cloudflare - a browser window will open...');
-  await wrangler(['login'], { interactive: true });
+// 1. Log in (opens your browser the first time). With CLOUDFLARE_API_TOKEN set (e.g. GitHub Actions) no login is needed.
+if (process.env.CLOUDFLARE_API_TOKEN) {
+  console.log('🔐 Using CLOUDFLARE_API_TOKEN');
 } else {
-  console.log('🔐 Already logged in to Cloudflare');
+  const whoami = await wrangler(['whoami'], { quiet: true, allowFailure: true });
+  if (/not authenticated|not logged in/i.test(whoami.output) || whoami.status !== 0) {
+    console.log('🔐 Logging in to Cloudflare - a browser window will open...');
+    await wrangler(['login'], { interactive: true });
+  } else {
+    console.log('🔐 Already logged in to Cloudflare');
+  }
 }
 
 // 2. Create the D1 database (or reuse one with the same name)
