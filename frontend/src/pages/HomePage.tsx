@@ -45,7 +45,7 @@ const HomePage: React.FC = () => {
             <span className="user-avatar" aria-hidden="true">
               {user?.username?.charAt(0).toUpperCase()}
             </span>
-            <span className="user-name">{user?.username}</span>
+            <span className="user-name">Hi! {user?.username}</span>
             <button onClick={logout} className="icon-btn" aria-label="Sign out" title="Sign out">
               <LogoutIcon size={18} />
             </button>
