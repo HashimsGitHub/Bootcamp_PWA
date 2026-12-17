@@ -22,6 +22,16 @@ You need: [Node.js 20+](https://nodejs.org), a free [Cloudflare account](https:/
 
 After the first time, publish any change with `npm run deploy`.
 
+### Auto-deploy on every push to `main`
+
+The workflow in `.github/workflows/deploy.yml` deploys automatically whenever you push to `main`. One-time setup:
+
+1. In the Cloudflare dashboard, create an API token (**My Profile → API Tokens → Create Token**, template *Edit Cloudflare Workers*, then also add **Account → D1 → Edit**).
+2. Copy your **Account ID** (Workers & Pages overview page).
+3. In GitHub, open **Settings → Secrets and variables → Actions** and add two repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+Until both secrets exist the workflow skips the deploy (with a warning) instead of failing. Check progress in the repository's **Actions** tab.
+
 ## Install on your phone
 
 | Phone | Steps |
